@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recursion Visualizer</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+/* ---- Recursion Visualizer ---- */
+    .recursion-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      height: 100%;
+      gap: 6px;
+      padding: 6px 0;
+    }
+
+    .recursion-scroll-hint {
+      font-size: 0.6rem;
+      color: rgba(255, 255, 255, 0.15);
+      text-align: center;
+      letter-spacing: 0.3px;
+      user-select: none;
+    }
+
+    .recursion-formula {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.7);
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 4px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      letter-spacing: 0.3px;
+    }
+
+    .recursion-formula .highlight {
+      color: #fbbf24;
+    }
+
+    .call-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      justify-content: flex-start;
+      width: 100%;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 8px 4px;
+      scroll-behavior: smooth;
+      cursor: grab;
+    }
+
+    .call-stack:active {
+      cursor: grabbing;
+    }
+
+    .call-stack::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .call-stack::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 3px;
+    }
+
+    .call-stack::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+
+    .call-stack::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .stack-frame {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 32, 60, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 6px 14px;
+      min-width: 180px;
+      max-width: 95%;
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .stack-frame.calling {
+      border-color: rgba(99, 102, 241, 0.3);
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+    }
+
+    .stack-frame.computing {
+      border-color: rgba(245, 158, 11, 0.3);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+    }
+
+    .stack-frame.returning {
+      border-color: rgba(16, 185, 129, 0.3);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+    }
+
+    .stack-frame.done {
+      border-color: rgba(16, 185, 129, 0.15);
+      opacity: 0.5;
+    }
+
+    .stack-frame .frame-fn {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #a5b4fc;
+      font-family: 'Consolas', 'Courier New', monospace;
+    }
+
+    .stack-frame .frame-params {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.6);
+      font-family: 'Consolas', 'Courier New', monospace;
+    }
+
+    .stack-frame .frame-params strong {
+      color: #fbbf24;
+    }
+
+    .stack-frame .frame-state {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .stack-frame .frame-state.calling-state {
+      background: rgba(99, 102, 241, 0.15);
+      color: #818cf8;
+    }
+
+    .stack-frame .frame-state.computing-state {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+    }
+
+    .stack-frame .frame-state.returning-state {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+    }
+
+    .stack-frame .frame-state.done-state {
+      background: rgba(75, 85, 99, 0.15);
+      color: #6b7280;
+    }
+
+    .stack-frame .frame-result {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #34d399;
+      font-family: 'Consolas', 'Courier New', monospace;
+    }
+
+    .stack-frame .return-arrow {
+      color: rgba(255, 255, 255, 0.2);
+      font-size: 0.9rem;
+    }
+
+    .recursion-depth {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 6px 16px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .recursion-depth span {
+      color: rgba(255, 255, 255, 0.6);
+      font-weight: 600;
+    }
+
+    /* Tree visualization for recursion */
+    .recursion-tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      gap: 2px;
+      margin-top: 4px;
+    }
+
+    .recursion-tree-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .recursion-tree-node {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      font-family: 'Consolas', 'Courier New', monospace;
+      background: rgba(30, 32, 60, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .recursion-tree-node.active {
+      border-color: rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.08);
+      color: #fbbf24;
+    }
+
+    .recursion-tree-node.done {
+      border-color: rgba(16, 185, 129, 0.2);
+      background: rgba(16, 185, 129, 0.06);
+      color: #34d399;
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="container">
+    <div class="header">
+      <div class="header-left">
+        <h1>Recursion Visualizer</h1>
+        <p class="subtitle"><a href="index.html">← Back to Hub</a></p>
+      </div>
+    </div>
+    <div class="legend" id="legend">
+      <div class="legend-item"><div class="legend-swatch" style="background:#6366f1"></div> Calling</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#fbbf24"></div> Computing</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#34d399"></div> Returning</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#6b7280"></div> Done</div>
+    </div>
+    <div class="status-bar"><div class="status-text" id="statusText">Enter a number and press <strong>▶ Start</strong> to begin</div></div>
+    <div class="visualizer-wrap">
+      <div class="visualizer" id="visualizer"></div>
+      <div class="range-indicator" id="rangeIndicator"><span id="rangeLeft"></span><span id="rangeRight"></span></div>
+    </div>
+    <div class="recursion-depth" id="recursionDepth"></div>
+    <div class="controls">
+      <button class="btn-play" id="btnPlay">▶ Start</button>
+      <button class="btn-stop" id="btnStop" disabled>■ Stop</button>
+      <button class="btn-reset" id="btnReset">↻ Reset</button>
+      <div class="target-group" id="recTargetGroup"><label>n =</label><input type="number" id="recTargetInput" value="5" min="1" max="12"></div>
+      <div class="control-group"><label>Speed</label><input type="range" id="speedSlider" min="1" max="100" value="40"><span class="value" id="speedValue">40</span></div>
+    </div>
+    <div class="stats">
+      <span><span class="stat-label">Calls:</span> <span id="comparisons">0</span></span>
+      <span><span class="stat-label">Depth:</span> <span id="swaps">0</span></span>
+      <span><span class="stat-label">Result:</span> <span id="passes">—</span></span>
+    </div>
+  </div>
+  <script>
+const visualizer = document.getElementById('visualizer');
+const btnPlay = document.getElementById('btnPlay');
+const btnStop = document.getElementById('btnStop');
+const btnReset = document.getElementById('btnReset');
+const speedSlider = document.getElementById('speedSlider');
+const speedValue = document.getElementById('speedValue');
+const statusText = document.getElementById('statusText');
+const comparisonsEl = document.getElementById('comparisons');
+const swapsEl = document.getElementById('swaps');
+const passesEl = document.getElementById('passes');
+const recTargetInput = document.getElementById('recTargetInput');
+const recursionDepth = document.getElementById('recursionDepth');
+
+let sorting = false, paused = false, shouldStop = false;
+
+function mapSpeed(v) { return Math.round(4 + 396 * ((100 - v) / 100)); }
+function setStatus(h) { statusText.innerHTML = h; }
+function updateStats(calls, depth, result) { comparisonsEl.textContent = calls; swapsEl.textContent = depth; passesEl.textContent = result !== undefined ? result : '—'; }
+const STOP_SIGNAL = {};
+async function pausePoint() { await sleep(mapSpeed(speedSlider.value)); while (paused && !shouldStop) await sleep(50); if (shouldStop) throw STOP_SIGNAL; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Reset
+function resetRecursionView() {
+  const depthEl = document.getElementById('recursionDepth');
+  if (depthEl) depthEl.innerHTML = '';
+  updateStats(0, 0, '—');
+  setStatus('Enter a number and press <strong>▶ Start</strong> to begin');
+}
+
+const RECURSION_EXAMPLE = {
+      name: 'factorial',
+      expr: (n) => `factorial(${n}) = ${n} × factorial(${n - 1})`,
+      baseCase: (n) => n <= 1,
+      baseResult: (n) => n <= 1 ? 1 : null,
+    };
+
+    let recursionCallId = 0;
+
+    class RecursionFrame {
+      constructor(n, parentId) {
+        this.id = ++recursionCallId;
+        this.n = n;
+        this.parentId = parentId;
+        this.state = 'calling'; // calling → computing → returning → done
+        this.result = null;
+        this.childId = null;
+      }
+    }
+
+    function renderRecursionView() {
+      const v = visualizer;
+      v.innerHTML = '';
+
+      const container = document.createElement('div');
+      container.className = 'recursion-view';
+      container.innerHTML = `
+        <div class="recursion-formula" id="recFormula">
+          factorial(<span class="highlight">n</span>) = n × factorial(n − 1)
+        </div>
+        <div class="call-stack" id="callStack">
+          <div style="color:rgba(255,255,255,0.15); font-size:0.85rem; text-align:center; padding:20px 0;">
+            Call stack will appear here<br>
+            <span style="font-size:0.7rem;">Press ▶ Start to visualize recursion</span>
+          </div>
+        </div>
+        <div class="recursion-scroll-hint">↕ drag to scroll through stack frames</div>
+        <div class="recursion-depth">
+          Stack depth: <span id="recDepth">0</span>
+          &middot; Total calls: <span id="recCalls">0</span>
+          &middot; Current: <span id="recCurrent">—</span>
+        </div>
+      `;
+      v.appendChild(container);
+      setRange();
+    }
+
+    async function recursionVisualizer() {
+      const n = Math.min(12, Math.max(1, parseInt(recTargetInput.value) || 5));
+      const label = `factorial(${n})`;
+      recursionCallId = 0;
+      const callStackEl = document.getElementById('callStack');
+      const depthEl = document.getElementById('recDepth');
+      const callsEl = document.getElementById('recCalls');
+      const currentEl = document.getElementById('recCurrent');
+      let totalCalls = 0;
+
+      function updateDepth(stack) {
+        depthEl.textContent = stack.length;
+        callsEl.textContent = totalCalls;
+      }
+
+      function clearCallStack() {
+        callStackEl.innerHTML = '';
+      }
+
+      function pushFrameUI(frame) {
+        const div = document.createElement('div');
+        div.className = 'stack-frame calling';
+        div.id = 'frame-' + frame.id;
+        div.innerHTML = `
+          <span class="frame-fn">factorial(</span>
+          <span class="frame-params"><strong>${frame.n}</strong></span>
+          <span class="frame-fn">)</span>
+          <span class="frame-state calling-state">▼ CALLING</span>
+        `;
+        callStackEl.appendChild(div);
+        callStackEl.scrollTop = callStackEl.scrollHeight;
+        totalCalls++;
+        updateDepth(Array.from(callStackEl.children).filter(c => c.classList.contains('stack-frame')));
+        return div;
+      }
+
+      function setFrameState(frameId, state, label, result) {
+        const el = document.getElementById('frame-' + frameId);
+        if (!el) return;
+        const clsMap = { calling: 'calling', computing: 'computing', returning: 'returning', done: 'done' };
+        const stateCls = { calling: 'calling-state', computing: 'computing-state', returning: 'returning-state', done: 'done-state' };
+        el.className = 'stack-frame ' + clsMap[state];
+
+        const labelColor = {
+          calling: '▼ CALLING',
+          computing: '◆ COMPUTING',
+          returning: '▲ RETURNING',
+          done: '● DONE',
+        };
+
+        let resultHtml = '';
+        if (result !== null && result !== undefined) {
+          resultHtml = ` <span class="return-arrow">→</span> <span class="frame-result">${result}</span>`;
+        }
+        el.innerHTML = `
+          <span class="frame-fn">factorial(</span>
+          <span class="frame-params"><strong>${label}</strong></span>
+          <span class="frame-fn">)</span>
+          <span class="frame-state ${stateCls[state]}">${labelColor[state]}</span>${resultHtml}
+        `;
+        currentEl.textContent = `factorial(${label})`;
+      }
+
+      // ---- Recursive factorial with visualization ----
+      setStatus(`Let's trace <strong>${label}</strong> recursively. Each call is pushed onto the <strong>call stack</strong>.`);
+      await pausePoint();
+
+      async function factorial(n, parentId) {
+        if (shouldStop) throw STOP_SIGNAL;
+
+        const frame = new RecursionFrame(n, parentId);
+        pushFrameUI(frame);
+        setStatus(`Calling <strong>factorial(${n})</strong> — pushed onto the stack. n = ${n}`);
+        await pausePoint();
+
+        // Base case
+        if (n <= 1) {
+          setFrameState(frame.id, 'computing', n);
+          setStatus(`✅ <strong>Base case reached!</strong> factorial(${n}) = <strong>1</strong>. No more recursive calls needed.`);
+          await pausePoint();
+
+          frame.state = 'returning';
+          frame.result = 1;
+          setFrameState(frame.id, 'returning', n, 1);
+          setStatus(`▲ <strong>Returning</strong> factorial(${n}) = <strong>1</strong> — popping off the stack.`);
+          await pausePoint();
+
+          frame.state = 'done';
+          setFrameState(frame.id, 'done', n, 1);
+          await pausePoint();
+          return 1;
+        }
+
+        // Recursive case
+        setFrameState(frame.id, 'computing', n);
+        setStatus(`◆ <strong>Computing</strong> factorial(${n}) = ${n} × factorial(${n - 1}). Need result of factorial(${n - 1}) first.`);
+        await pausePoint();
+
+        const subResult = await factorial(n - 1, frame.id);
+
+        if (shouldStop) throw STOP_SIGNAL;
+
+        const result = n * subResult;
+        frame.result = result;
+        frame.state = 'returning';
+        const expr = `${n} × ${subResult} = ${result}`;
+        setFrameState(frame.id, 'returning', n, result);
+        setStatus(`▲ <strong>Returning:</strong> factorial(${n}) = ${n} × factorial(${n - 1}) = ${n} × ${subResult} = <strong>${result}</strong>`);
+        await pausePoint();
+
+        frame.state = 'done';
+        setFrameState(frame.id, 'done', n, result);
+        setStatus(`● <strong>Done.</strong> factorial(${n}) = <strong>${result}</strong>.`);
+        await pausePoint();
+
+        return result;
+      }
+
+      const result = await factorial(n, null);
+
+      setStatus(`🎉 <strong>Complete!</strong> ${label} = <strong>${result}</strong>. All ${totalCalls} stack frames have been pushed and popped.`);
+      currentEl.textContent = `✓ ${result}`;
+    }
+
+btnPlay.addEventListener('click', async () => {
+  if (paused) { paused = false; btnPlay.textContent = '⏸ Running'; btnPlay.className = 'btn-play'; setStatus(statusText.innerHTML.replace('⏸ Paused — ', '')); return; }
+  if (sorting) { paused = true; btnPlay.textContent = '▶ Resume'; btnPlay.className = 'btn-play paused'; setStatus('⏸ Paused — ' + statusText.innerHTML); return; }
+  if (btnPlay.textContent === '↻ Restart') { renderRecursionView(); }
+  sorting = true; paused = false; shouldStop = false; recTargetInput.disabled = true;
+  btnPlay.textContent = '⏸ Running'; btnPlay.className = 'btn-play'; btnStop.disabled = false; btnReset.disabled = true;
+  try { await recursionVisualizer(); } catch (e) { if (e === STOP_SIGNAL) return; throw e; }
+  if (!shouldStop) { btnPlay.textContent = '↻ Restart'; btnPlay.className = 'btn-play restart'; btnStop.disabled = true; btnReset.disabled = false; recTargetInput.disabled = false; sorting = false; }
+});
+btnStop.addEventListener('click', () => { if (!sorting) return; shouldStop = true; paused = false; sorting = false; btnPlay.textContent = '▶ Start'; btnPlay.className = 'btn-play'; btnPlay.disabled = false; btnStop.disabled = true; btnReset.disabled = false; recTargetInput.disabled = false; resetRecursionView(); setStatus('⏹ <strong>Stopped.</strong>'); });
+btnReset.addEventListener('click', () => { if (sorting) return; renderRecursionView(); resetRecursionView(); btnPlay.textContent = '▶ Start'; btnPlay.className = 'btn-play'; });
+speedSlider.addEventListener('input', () => { speedValue.textContent = speedSlider.value; });
+renderRecursionView(); resetRecursionView();
+  </script>
+</body>
+</html>

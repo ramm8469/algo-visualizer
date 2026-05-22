@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hashmap Visualizer</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+/* ---- Hashmap Visualizer ---- */
+    .hashmap-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      gap: 16px;
+      padding: 10px 0;
+    }
+
+    .hashmap-buckets {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .hashmap-bucket {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-width: 60px;
+      max-width: 120px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 6px 4px;
+      transition: all 0.3s ease;
+    }
+
+    .hashmap-bucket.active {
+      border-color: rgba(245, 158, 11, 0.4);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .hashmap-bucket.collision {
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .hashmap-bucket-index {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .hashmap-chain {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      align-items: center;
+      min-height: 28px;
+    }
+
+    .hashmap-chain-empty {
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.1);
+      padding: 4px 0;
+    }
+
+    .hashmap-item {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #c8c8ff;
+      font-family: 'Consolas', 'Courier New', monospace;
+      width: 100%;
+      text-align: center;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hashmap-item.inserting {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+    }
+
+    .hashmap-item.found {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+    }
+
+    .hashmap-item.deleting {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.2);
+    }
+
+    .hashmap-item .item-key {
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .hashmap-item .item-sep {
+      color: rgba(255, 255, 255, 0.2);
+    }
+
+    .hashmap-item .item-val {
+      color: #a5b4fc;
+    }
+
+    .hashmap-hash-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.5);
+      font-family: 'Consolas', 'Courier New', monospace;
+      min-height: 36px;
+    }
+
+    .hashmap-hash-info .hash-step {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .hashmap-hash-info .hash-result {
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    .hashmap-hash-info .hash-arrow {
+      color: rgba(255, 255, 255, 0.15);
+    }
+
+    .hashmap-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hashmap-controls button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.3px;
+    }
+
+    .hashmap-controls button:active {
+      transform: scale(0.96);
+    }
+
+    .hashmap-controls .btn-hash-insert {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(16, 185, 129, 0.25);
+    }
+
+    .hashmap-controls .btn-hash-insert:hover:not(:disabled) {
+      box-shadow: 0 5px 18px rgba(16, 185, 129, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .hashmap-controls .btn-hash-search {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(99, 102, 241, 0.25);
+    }
+
+    .hashmap-controls .btn-hash-search:hover:not(:disabled) {
+      box-shadow: 0 5px 18px rgba(99, 102, 241, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .hashmap-controls .btn-hash-clear {
+      background: rgba(239, 68, 68, 0.1);
+      color: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(239, 68, 68, 0.15);
+    }
+
+    .hashmap-controls .btn-hash-clear:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .hashmap-controls input {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.3);
+      color: #e0e0ff;
+      font-size: 0.8rem;
+      font-weight: 500;
+      outline: none;
+      text-align: center;
+      width: 60px;
+      transition: border-color 0.2s;
+    }
+
+    .hashmap-controls input:focus {
+      border-color: rgba(129, 140, 248, 0.4);
+    }
+
+    .hashmap-controls input:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .hashmap-controls label {
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .hashmap-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .hashmap-stats {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.2);
+    }
+
+    .hashmap-stats span {
+      color: rgba(255, 255, 255, 0.5);
+      font-weight: 600;
+    }
+
+    .hashmap-stats .hash-stat-label {
+      color: rgba(255, 255, 255, 0.2);
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="container">
+    <div class="header">
+      <div class="header-left">
+        <h1>Hashmap Visualizer</h1>
+        <p class="subtitle"><a href="index.html">← Back to Hub</a></p>
+      </div>
+    </div>
+    <div class="legend" id="legend">
+      <div class="legend-item"><div class="legend-swatch" style="background:#818cf8"></div> Empty bucket</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#6366f1"></div> Item</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#fbbf24"></div> Inserting</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#34d399"></div> Found</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#ef4444"></div> Deleting</div>
+    </div>
+    <div class="status-bar"><div class="status-text" id="statusText">Enter a <strong>key</strong> and <strong>value</strong>, then click <strong>Insert</strong> or <strong>Search</strong></div></div>
+    <div class="visualizer-wrap">
+      <div class="visualizer" id="visualizer"></div>
+    </div>
+    <div class="hashmap-hash-info" id="hashmapHashInfo"></div>
+    <div class="controls">
+      <div class="hashmap-controls" id="hashmapControls">
+        <div class="hashmap-input-group"><label>Key</label><input type="text" id="hashKeyInput" placeholder="key"></div>
+        <div class="hashmap-input-group"><label>Value</label><input type="text" id="hashValInput" placeholder="value"></div>
+        <button class="btn-hash-insert" id="btnHashInsert">+ Insert</button>
+        <button class="btn-hash-search" id="btnHashSearch">Search</button>
+        <button class="btn-hash-clear" id="btnHashClear">Clear</button>
+      </div>
+      <div class="control-group"><label>Speed</label><input type="range" id="speedSlider" min="1" max="100" value="40"><span class="value" id="speedValue">40</span></div>
+    </div>
+    <div class="hashmap-stats">
+      <span><span class="hash-stat-label">Buckets:</span> <span id="comparisons">7</span></span>
+      <span><span class="hash-stat-label">Items:</span> <span id="swaps">0</span></span>
+      <span><span class="hash-stat-label">Load:</span> <span id="passes">0%</span></span>
+    </div>
+  </div>
+  <script>
+const visualizer = document.getElementById('visualizer');
+const speedSlider = document.getElementById('speedSlider');
+const speedValue = document.getElementById('speedValue');
+const statusText = document.getElementById('statusText');
+const comparisonsEl = document.getElementById('comparisons');
+const swapsEl = document.getElementById('swaps');
+const passesEl = document.getElementById('passes');
+const hashmapHashInfo = document.getElementById('hashmapHashInfo');
+const hashKeyInput = document.getElementById('hashKeyInput');
+const hashValInput = document.getElementById('hashValInput');
+const btnHashInsert = document.getElementById('btnHashInsert');
+const btnHashSearch = document.getElementById('btnHashSearch');
+const btnHashClear = document.getElementById('btnHashClear');
+
+function mapSpeed(v) { return Math.round(4 + 396 * ((100 - v) / 100)); }
+function setStatus(h) { statusText.innerHTML = h; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+const HASHMAP_SIZE = 7;
+    let hashmap = Array.from({ length: HASHMAP_SIZE }, () => []);
+    let hashmapBusy = false;
+
+    function hashFn(key) {
+      const s = String(key);
+      let sum = 0;
+      for (let i = 0; i < s.length; i++) {
+        sum += s.charCodeAt(i);
+      }
+      return sum % HASHMAP_SIZE;
+    }
+
+    function renderHashmapView() {
+      const v = visualizer;
+      v.innerHTML = '';
+      const container = document.createElement('div');
+      container.className = 'hashmap-view';
+      container.innerHTML = `
+        <div class="hashmap-buckets" id="hashBuckets"></div>
+        <div class="hashmap-hash-info" id="hashInfo">
+          <span class="hash-step">Enter a key and click <strong>Insert</strong> or <strong>Search</strong></span>
+        </div>
+        <div class="hashmap-stats">
+          <span><span class="hash-stat-label">Buckets:</span> <span id="hashBucketsUsed">0</span>/${HASHMAP_SIZE}</span>
+          <span><span class="hash-stat-label">Items:</span> <span id="hashTotalItems">0</span></span>
+        </div>
+      `;
+      v.appendChild(container);
+      renderHashBuckets();
+    }
+
+    function renderHashBuckets(highlightIdx, animMap) {
+      const el = document.getElementById('hashBuckets');
+      if (!el) return;
+      animMap = animMap || {};
+      let html = '';
+      let used = 0;
+      let total = 0;
+      for (let i = 0; i < HASHMAP_SIZE; i++) {
+        const items = hashmap[i];
+        if (items.length > 0) used++;
+        total += items.length;
+        const isActive = highlightIdx === i;
+        const bucketAnim = animMap[i] || {};
+
+        let itemsHtml = '';
+        if (items.length === 0) {
+          itemsHtml = '<div class="hashmap-chain-empty">∅</div>';
+        } else {
+          itemsHtml = items.map((item, idx) => {
+            const cls = bucketAnim[idx] || '';
+            return `<div class="hashmap-item ${cls}">
+              <span class="item-key">${item.k}</span><span class="item-sep">:</span><span class="item-val">${item.v}</span>
+            </div>`;
+          }).join('');
+        }
+
+        html += `<div class="hashmap-bucket ${isActive ? 'active' : ''} ${items.length > 1 ? 'collision' : ''}">
+          <div class="hashmap-bucket-index">[${i}]</div>
+          <div class="hashmap-chain">${itemsHtml}</div>
+        </div>`;
+      }
+
+      el.innerHTML = html;
+      const usedEl = document.getElementById('hashBucketsUsed');
+      const totalEl = document.getElementById('hashTotalItems');
+      if (usedEl) usedEl.textContent = used;
+      if (totalEl) totalEl.textContent = total;
+    }
+
+    function setHashInfo(html) {
+      const el = document.getElementById('hashInfo');
+      if (el) el.innerHTML = html;
+    }
+
+    async function hashmapInsert() {
+      if (hashmapBusy) return;
+      hashmapBusy = true;
+      const key = hashKeyInput.value.trim() || '?';
+      const val = hashValInput.value.trim() || '?';
+
+      setStatus(`Inserting <strong>${key}: ${val}</strong> into the hashmap`);
+      setHashInfo(`Computing <strong>hash("${key}")</strong> = sum of char codes % ${HASHMAP_SIZE}`);
+      await sleep(400);
+
+      const hash = hashFn(key);
+      setHashInfo(`hash("<strong>${key}</strong>") = <strong class="hash-result">${hash}</strong> <span class="hash-arrow">→</span> bucket <strong>[${hash}]</strong>`);
+      renderHashBuckets(hash);
+      await sleep(400);
+
+      const bucket = hashmap[hash];
+      const existingIdx = bucket.findIndex(item => item.k === key);
+
+      if (existingIdx !== -1) {
+        bucket[existingIdx].v = val;
+        const animMap = {};
+        animMap[hash] = {};
+        animMap[hash][existingIdx] = 'inserting';
+        renderHashBuckets(hash, animMap);
+        setStatus(`🔄 Key <strong>${key}</strong> already exists in bucket [${hash}]. <strong>Updated</strong> value to <strong>${val}</strong>`);
+        setHashInfo(`Updated <strong>${key}: ${val}</strong> in bucket [${hash}]`);
+        await sleep(600);
+      } else {
+        bucket.push({ k: key, v: val });
+        const animMap = {};
+        animMap[hash] = {};
+        animMap[hash][bucket.length - 1] = 'inserting';
+        renderHashBuckets(hash, animMap);
+        const collision = bucket.length > 1;
+        setStatus(`${collision ? '⚡ <strong>Collision!</strong>' : '✅'} Inserted <strong>${key}: ${val}</strong> into bucket [${hash}]${collision ? ' (chaining)' : ''}`);
+        setHashInfo(collision
+          ? `Collision at bucket [${hash}]! <strong>Chaining</strong> — appending to existing chain`
+          : `Inserted <strong>${key}: ${val}</strong> at bucket [${hash}]`);
+        await sleep(600);
+      }
+
+      renderHashBuckets();
+      hashmapBusy = false;
+    }
+
+    async function hashmapSearch() {
+      if (hashmapBusy) return;
+      hashmapBusy = true;
+      const key = hashKeyInput.value.trim() || '?';
+
+      setStatus(`Searching for key <strong>${key}</strong> in the hashmap`);
+      setHashInfo(`Computing <strong>hash("${key}")</strong> = sum of char codes % ${HASHMAP_SIZE}`);
+      await sleep(400);
+
+      const hash = hashFn(key);
+      setHashInfo(`hash("<strong>${key}</strong>") = <strong class="hash-result">${hash}</strong> <span class="hash-arrow">→</span> bucket <strong>[${hash}]</strong>`);
+      renderHashBuckets(hash);
+      await sleep(400);
+
+      const bucket = hashmap[hash];
+      setHashInfo(`Searching bucket [${hash}] — ${bucket.length === 0 ? 'bucket is empty' : `checking ${bucket.length} item(s)`}`);
+      await sleep(400);
+
+      const foundIdx = bucket.findIndex(item => item.k === key);
+
+      if (foundIdx !== -1) {
+        const animMap = {};
+        animMap[hash] = {};
+        animMap[hash][foundIdx] = 'found';
+        renderHashBuckets(hash, animMap);
+        setStatus(`🎯 <strong>Found!</strong> Key <strong>${key}</strong> in bucket [${hash}] at position ${foundIdx + 1} → value = <strong>${bucket[foundIdx].v}</strong>`);
+        setHashInfo(`<strong class="hash-result" style="color:#34d399;">✓ Found</strong> <strong>${key}: ${bucket[foundIdx].v}</strong> in bucket [${hash}]`);
+        await sleep(800);
+      } else {
+        setStatus(`❌ Key <strong>${key}</strong> <strong>not found</strong> in bucket [${hash}]`);
+        setHashInfo(`<strong style="color:#f87171;">✗ Not found</strong> — key "${key}" does not exist in the hashmap`);
+        await sleep(800);
+      }
+
+      renderHashBuckets();
+      hashmapBusy = false;
+    }
+
+    function hashmapClear() {
+      if (hashmapBusy) return;
+      hashmap = Array.from({ length: HASHMAP_SIZE }, () => []);
+      renderHashBuckets();
+      setStatus('🗑 <strong>Cleared</strong> all key-value pairs from the hashmap');
+      setHashInfo('Hashmap is empty — enter a key and value, then click <strong>Insert</strong>');
+    }
+
+    // Hashmap button handlers
+    btnHashInsert.addEventListener('click', hashmapInsert);
+    btnHashSearch.addEventListener('click', hashmapSearch);
+    btnHashClear.addEventListener('click', hashmapClear);
+
+    // Allow Enter key in inputs to trigger insert
+    hashKeyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') hashmapInsert(); });
+    hashValInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') hashmapInsert(); });
+
+btnHashInsert.addEventListener('click', hashmapInsert);
+btnHashSearch.addEventListener('click', hashmapSearch);
+btnHashClear.addEventListener('click', hashmapClear);
+hashKeyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') hashmapInsert(); });
+hashValInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') hashmapInsert(); });
+speedSlider.addEventListener('input', () => { speedValue.textContent = speedSlider.value; });
+renderHashmapView(); setHashInfo('Hash: <em>No key entered yet</em>');
+  </script>
+</body>
+</html>

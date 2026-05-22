@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Algorithm Visualizer Hub</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .hub-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: center;
+      text-decoration: none;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      display: block;
+    }
+
+    .hub-card:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(129, 140, 248, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.15);
+    }
+
+    .hub-card .card-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    .hub-card .card-title {
+      color: #e0e0ff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .hub-card .card-subtitle {
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .hub-card.sort { border-left: 3px solid #6366f1; }
+    .hub-card.search { border-left: 3px solid #10b981; }
+    .hub-card.advanced { border-left: 3px solid #f59e0b; }
+    .hub-card.graph { border-left: 3px solid #a855f7; }
+
+    .hub-section {
+      margin-top: 24px;
+    }
+
+    .hub-section-title {
+      color: rgba(255, 255, 255, 0.3);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="header-left">
+        <h1>Algorithm Visualizer ++</h1>
+        <p class="subtitle" style="color: rgba(255, 255, 255, 0.5); margin-bottom: 5px;">By Ram Mohan Kunwar</p>
+        <p class="subtitle">Interactive algorithm visualization for students · <a href="graph-visualizer.html" style="color: #a5b4fc; text-decoration: none;">Graph Algorithms &#8594;</a></p>
+      </div>
+    </div>
+
+    <div class="hub-section">
+      <div class="hub-section-title">Sorting</div>
+      <div class="hub-grid">
+        <a href="bubble-sort.html" class="hub-card sort">
+          <div class="card-icon">&#x1F4CA;</div>
+          <div class="card-title">Bubble Sort</div>
+          <div class="card-subtitle">O(n&sup2;)</div>
+        </a>
+        <a href="insertion-sort.html" class="hub-card sort">
+          <div class="card-icon">&#x1F4CB;</div>
+          <div class="card-title">Insertion Sort</div>
+          <div class="card-subtitle">O(n&sup2;)</div>
+        </a>
+        <a href="quick-sort.html" class="hub-card sort">
+          <div class="card-icon">&#x26A1;</div>
+          <div class="card-title">Quick Sort</div>
+          <div class="card-subtitle">O(n log n)</div>
+        </a>
+        <a href="merge-sort.html" class="hub-card sort">
+          <div class="card-icon">&#x1F500;</div>
+          <div class="card-title">Merge Sort</div>
+          <div class="card-subtitle">O(n log n)</div>
+        </a>
+      </div>
+    </div>
+
+    <div class="hub-section">
+      <div class="hub-section-title">Searching</div>
+      <div class="hub-grid">
+        <a href="linear-search.html" class="hub-card search">
+          <div class="card-icon">&#x1F50D;</div>
+          <div class="card-title">Linear Search</div>
+          <div class="card-subtitle">O(n)</div>
+        </a>
+        <a href="binary-search.html" class="hub-card search">
+          <div class="card-icon">&#x1F3AF;</div>
+          <div class="card-title">Binary Search</div>
+          <div class="card-subtitle">O(log n)</div>
+        </a>
+      </div>
+    </div>
+
+    <div class="hub-section">
+      <div class="hub-section-title">Advanced</div>
+      <div class="hub-grid">
+        <a href="recursion.html" class="hub-card advanced">
+          <div class="card-icon">&#x1F503;</div>
+          <div class="card-title">Recursion</div>
+          <div class="card-subtitle">Call Stack</div>
+        </a>
+        <a href="hashmap.html" class="hub-card advanced">
+          <div class="card-icon">&#x1F5C3;</div>
+          <div class="card-title">Hashmap</div>
+          <div class="card-subtitle">Chaining</div>
+        </a>
+        <a href="graph-visualizer.html" class="hub-card graph">
+          <div class="card-icon">&#x1F578;</div>
+          <div class="card-title">Graph Algorithms</div>
+          <div class="card-subtitle">BFS &bull; DFS &bull; Dijkstra</div>
+        </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

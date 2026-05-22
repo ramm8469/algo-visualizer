@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bubble Sort - Visualizer</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="header-left">
+        <h1>Bubble Sort - Visualizer</h1>
+        <p class="subtitle"><a href="index.html">← Back to Hub</a></p>
+      </div>
+    </div>
+
+    <div class="legend" id="legend">
+
+          <div class="legend-item"><div class="legend-swatch" style="background:#818cf8"></div> Unsorted</div>
+          <div class="legend-item"><div class="legend-swatch" style="background:#fbbf24"></div> Comparing</div>
+          <div class="legend-item"><div class="legend-swatch" style="background:#f87171"></div> Swapping</div>
+          <div class="legend-item"><div class="legend-swatch" style="background:#34d399"></div> Sorted</div>
+          <div class="legend-item"><div class="legend-swatch" style="background:#c084fc"></div> Pivot / Mid</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-text" id="statusText">Press <strong>▶ Play</strong> to begin Bubble Sort</div>
+    </div>
+
+    <div class="visualizer-wrap">
+      <div class="visualizer" id="visualizer"></div>
+      <div class="range-indicator" id="rangeIndicator">
+        <span id="rangeLeft"></span>
+        <span id="rangeRight"></span>
+      </div>
+    </div>
+
+    <div class="controls">
+
+      <button class="btn-play" id="btnPlay">▶ Play</button>
+      <button class="btn-stop" id="btnStop" disabled>■ Stop</button>
+      <button class="btn-reset" id="btnReset">↻ Reset</button>
+      <div class="control-group">
+        <label>Speed</label>
+        <input type="range" id="speedSlider" min="1" max="100" value="50">
+        <span class="value" id="speedValue">50</span>
+      </div>
+      <div class="control-group">
+        <label>Size</label>
+        <input type="range" id="sizeSlider" min="8" max="60" value="20">
+        <span class="value" id="sizeValue">20</span>
+      </div>
+    </div>
+
+    <div class="stats">
+      <span><span class="stat-label">Comparisons:</span> <span id="comparisons">0</span></span>
+      <span><span class="stat-label">Swaps:</span> <span id="swaps">0</span></span>
+      <span><span class="stat-label">Passes:</span> <span id="passes">0</span></span>
+      <span id="resultBadgeContainer">
+        <span class="result-badge" id="resultBadge"></span>
+      </span>
+    </div>
+  </div>
+
+  <script>
+
+    // ---- DOM refs ----
+    const visualizer = document.getElementById('visualizer');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnStop = document.getElementById('btnStop');
+    const btnReset = document.getElementById('btnReset');
+    const speedSlider = document.getElementById('speedSlider');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const speedValue = document.getElementById('speedValue');
+    const sizeValue = document.getElementById('sizeValue');
+    const comparisonsEl = document.getElementById('comparisons');
+    const swapsEl = document.getElementById('swaps');
+    const passesEl = document.getElementById('passes');
+    const statusText = document.getElementById('statusText');
+    const rangeLeft = document.getElementById('rangeLeft');
+    const rangeRight = document.getElementById('rangeRight');
+    const resultBadge = document.getElementById('resultBadge');
+
+
+    // ---- State ----
+    let array = [];
+    let bars = [];
+    let barValues = [];
+    let barIndexes = [];
+    let pointerLabels = [];
+    let sorting = false;
+    let paused = false;
+    let shouldStop = false;
+    let comparisons = 0;
+    let swaps = 0;
+    let passes = 0;
+    let initialArray = null;
+
+    function mapSpeed(val) {
+      return Math.round(4 + 396 * ((100 - val) / 100));
+    }
+
+    function generateArray(size) {
+      array = [];
+      for (let i = 0; i < size; i++) {
+        array.push(Math.floor(Math.random() * 270) + 30);
+      }
+    }
+
+    function renderBars() {
+      visualizer.style.display = '';
+      visualizer.style.alignItems = '';
+      visualizer.style.justifyContent = '';
+      visualizer.innerHTML = '';
+      bars = [];
+      barValues = [];
+      barIndexes = [];
+      pointerLabels = [];
+
+      for (let i = 0; i < array.length; i++) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bar-wrapper';
+
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = array[i] + 'px';
+        wrapper.appendChild(bar);
+        bars.push(bar);
+
+        const label = document.createElement('div');
+        label.className = 'pointer-label';
+        label.style.display = 'none';
+        wrapper.appendChild(label);
+        pointerLabels.push(label);
+
+        const val = document.createElement('div');
+        val.className = 'bar-value';
+        val.textContent = array[i];
+        wrapper.appendChild(val);
+        barValues.push(val);
+
+        const idx = document.createElement('div');
+        idx.className = 'bar-index';
+        idx.textContent = i;
+        wrapper.appendChild(idx);
+        barIndexes.push(idx);
+
+        visualizer.appendChild(wrapper);
+      }
+    }
+
+    function setStatus(html) {
+      statusText.innerHTML = html;
+    }
+
+    function setRange(lo, hi) {
+      if (lo === undefined || hi === undefined) {
+        rangeLeft.textContent = '';
+        rangeRight.textContent = '';
+      } else {
+        rangeLeft.textContent = '\u25c0 lo = ' + lo;
+        rangeRight.textContent = 'hi = ' + hi + ' \u25b6';
+      }
+    }
+
+    function clearPointerLabels() {
+      for (const lbl of pointerLabels) lbl.style.display = 'none';
+    }
+
+    function showPointerLabel(idx, text, cls) {
+      if (idx < 0 || idx >= pointerLabels.length) return;
+      const lbl = pointerLabels[idx];
+      lbl.textContent = text;
+      lbl.className = 'pointer-label ' + (cls || '');
+      lbl.style.display = 'block';
+    }
+
+    function showPivotLabel(idx) { showPointerLabel(idx, 'pivot', 'pivot-label'); }
+    function showSwapLabel(idx) { showPointerLabel(idx, 'swap!', 'swap-label'); }
+    function showLoLabel(idx) { showPointerLabel(idx, 'lo', 'lo'); }
+    function showMidLabel(idx) { showPointerLabel(idx, 'mid', 'mid'); }
+    function showHiLabel(idx) { showPointerLabel(idx, 'hi', 'hi'); }
+    function showTargetLabel(idx) { showPointerLabel(idx, '\u2605 target', 'target'); }
+
+    function dimRange(lo, hi) {
+      for (let i = 0; i < bars.length; i++) {
+        if (i >= lo && i <= hi) bars[i].classList.remove('dimmed');
+        else bars[i].classList.add('dimmed');
+      }
+    }
+
+    function undimAll() {
+      for (const bar of bars) bar.classList.remove('dimmed');
+    }
+
+    function resetStats() {
+      comparisons = 0; swaps = 0; passes = 0;
+      comparisonsEl.textContent = '0';
+      swapsEl.textContent = '0';
+      passesEl.textContent = '0';
+      resultBadge.className = 'result-badge';
+      resultBadge.textContent = '';
+    }
+
+    function updateStats() {
+      comparisonsEl.textContent = comparisons;
+      swapsEl.textContent = swaps;
+      passesEl.textContent = passes;
+    }
+
+    function clearClasses() {
+      for (const bar of bars) bar.className = 'bar';
+    }
+
+    function markSorted(idx) {
+      if (idx >= 0 && idx < bars.length) bars[idx].className = 'bar sorted';
+    }
+
+    function markFound(idx) {
+      if (idx >= 0 && idx < bars.length) bars[idx].className = 'bar found';
+    }
+
+    function markSortedRange(lo, hi) {
+      for (let i = lo; i <= hi && i < bars.length; i++) {
+        bars[i].className = 'bar sorted';
+      }
+    }
+
+    function setIdleUI() {
+      sorting = false;
+      paused = false;
+      btnPlay.textContent = '\u25b6 Play';
+      btnPlay.className = 'btn-play';
+      btnPlay.disabled = false;
+      btnStop.disabled = true;
+      btnReset.disabled = false;
+      sizeSlider.disabled = false;
+      clearPointerLabels();
+      undimAll();
+      setRange();
+    }
+
+    function hideResultBadge() {
+      resultBadge.className = 'result-badge';
+      resultBadge.textContent = '';
+    }
+
+    function showResultBadge(found, idx) {
+      if (found) {
+        resultBadge.className = 'result-badge found';
+        resultBadge.textContent = '\u2713 Found at index ' + idx;
+      } else {
+        resultBadge.className = 'result-badge not-found';
+        resultBadge.textContent = '\u2717 Not found';
+      }
+    }
+
+    function restoreInitialArray() {
+      if (initialArray) {
+        array = initialArray.slice();
+        renderBars();
+      }
+      initialArray = null;
+      resetStats();
+      clearClasses();
+      undimAll();
+      clearPointerLabels();
+      setRange();
+    }
+
+    // ---- Pause / Stop mechanism ----
+    const STOP_SIGNAL = {};
+
+    async function pausePoint() {
+      await sleep(mapSpeed(speedSlider.value));
+      while (paused && !shouldStop) {
+        await sleep(50);
+      }
+      if (shouldStop) throw STOP_SIGNAL;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // ================================================================
+    //  BUBBLE SORT
+    // ================================================================
+    async function bubbleSort() {
+      const n = array.length;
+      setStatus('Starting Bubble Sort — <strong>compare adjacent elements</strong> and <strong>swap</strong> if out of order.');
+
+      for (let i = 0; i < n - 1; i++) {
+        let swapped = false;
+        passes = i + 1;
+        updateStats();
+        setStatus(`<strong>Pass ${i + 1}:</strong> Bubbling largest element to index <strong>${n - 1 - i}</strong>`);
+        await pausePoint();
+
+        for (let j = 0; j < n - 1 - i; j++) {
+          for (let k = n - i - 1; k < n; k++) markSorted(k);
+          bars[j].className = 'bar comparing';
+          bars[j + 1].className = 'bar comparing';
+          comparisons++;
+          updateStats();
+          setStatus(`Pass ${i + 1}: Compare <strong class="hl-amber">arr[${j}] = ${array[j]}</strong> and <strong class="hl-amber">arr[${j + 1}] = ${array[j + 1]}</strong>`);
+          await pausePoint();
+
+          if (array[j] > array[j + 1]) {
+            bars[j].className = 'bar swapping';
+            bars[j + 1].className = 'bar swapping';
+            swaps++;
+            updateStats();
+            setStatus(`Pass ${i + 1}: <strong class="hl-red">${array[j]} &gt; ${array[j + 1]}</strong> → Swapping`);
+            await pausePoint();
+
+            [array[j], array[j + 1]] = [array[j + 1], array[j]];
+            bars[j].style.height = array[j] + 'px';
+            barValues[j].textContent = array[j];
+            bars[j + 1].style.height = array[j + 1] + 'px';
+            barValues[j + 1].textContent = array[j + 1];
+            swapped = true;
+            await pausePoint();
+          } else {
+            setStatus(`Pass ${i + 1}: <strong class="hl-green">${array[j]} ≤ ${array[j + 1]}</strong> → No swap`);
+            await pausePoint();
+          }
+          bars[j].className = 'bar';
+          bars[j + 1].className = 'bar';
+        }
+        markSorted(n - 1 - i);
+        setStatus(`Pass ${i + 1} done — <strong>${array[n - 1 - i]}</strong> in correct position`);
+        await pausePoint();
+
+        if (!swapped) {
+          for (let k = 0; k < n - 1 - i; k++) markSorted(k);
+          setStatus('✅ <strong>No swaps</strong> — array is sorted!');
+          await pausePoint();
+          break;
+        }
+      }
+      markSorted(0);
+      setStatus('🎉 <strong>Bubble Sort complete!</strong>');
+    }
+
+    // ================================================================
+
+    // ---- Controls ----
+    btnPlay.addEventListener('click', async () => {
+      if (paused) {
+        paused = false;
+        btnPlay.textContent = '\u23f8 Pause';
+        btnPlay.className = 'btn-play';
+        setStatus(statusText.innerHTML.replace('\u23f8 Paused \u2014 ', ''));
+        return;
+      }
+      if (sorting) {
+        paused = true;
+        btnPlay.textContent = '\u25b6 Resume';
+        btnPlay.className = 'btn-play paused';
+        setStatus('\u23f8 Paused \u2014 ' + statusText.innerHTML);
+        return;
+      }
+      if (btnPlay.textContent === '\u21bb Restart') {
+        if (initialArray) {
+          array = initialArray.slice();
+          renderBars();
+          clearClasses();
+          undimAll();
+          clearPointerLabels();
+        }
+      }
+      sorting = true; paused = false; shouldStop = false;
+      initialArray = array ? array.slice() : null;
+      btnPlay.textContent = '\u23f8 Pause'; btnPlay.className = 'btn-play';
+      btnStop.disabled = false;
+      btnReset.disabled = true;
+      sizeSlider.disabled = true;
+      hideResultBadge();
+      clearClasses(); clearPointerLabels(); undimAll(); setRange();
+      resetStats();
+      try {
+        await bubbleSort();
+      } catch (e) {
+        if (e === STOP_SIGNAL) return;
+        throw e;
+      }
+      if (!shouldStop) {
+        btnPlay.textContent = '\u21bb Restart'; btnPlay.className = 'btn-play restart';
+        btnStop.disabled = true; btnReset.disabled = false; sizeSlider.disabled = false;
+        sorting = false;
+      }
+    });
+
+    btnStop.addEventListener('click', () => {
+      if (!sorting) return;
+      shouldStop = true; paused = false;
+      if (initialArray) restoreInitialArray();
+      setIdleUI();
+      setStatus('\u23f9 <strong>Stopped.</strong> Array restored to original state.');
+      hideResultBadge();
+    });
+
+    btnReset.addEventListener('click', () => {
+      if (sorting) return;
+      const size = parseInt(sizeSlider.value);
+      generateArray(size); renderBars(); resetStats();
+      clearClasses(); undimAll(); clearPointerLabels(); setRange();
+      hideResultBadge();
+      btnPlay.textContent = '\u25b6 Play'; btnPlay.className = 'btn-play';
+      setStatus('Press <strong>\u25b6 Play</strong> to begin Bubble Sort');
+    });
+
+    sizeSlider.addEventListener('input', () => { sizeValue.textContent = sizeSlider.value; if (!sorting) btnReset.click(); });
+    speedSlider.addEventListener('input', () => { speedValue.textContent = speedSlider.value; });
+
+    // Init
+    generateArray(20); renderBars(); resetStats();
+    setStatus('Press <strong>\u25b6 Play</strong> to begin Bubble Sort');
+  
+  </script>
+</body>
+</html>
